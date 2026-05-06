@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iraq - Percorso Interattivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        :root {
+            --iraq-red: #da121a;
+            --iraq-green: #007a3d;
+            --iraq-black: #000000;
+            --iraq-white: #ffffff;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .drop-zone {
+            min-height: 80px;
+            border: 3px dashed #cbd5e1;
+            border-radius: 16px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: #ffffff;
+        }
+
+        .drop-zone.active {
+            border-color: var(--iraq-green);
+            background-color: #f0fdf4;
+            transform: scale(1.02);
+        }
+
+        .draggable {
+            cursor: grab;
+            user-select: none;
+            touch-action: manipulation;
+            transition: all 0.2s;
+            background: white;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .draggable:active { cursor: grabbing; }
+        .draggable:hover { border-color: var(--iraq-red); transform: translateY(-2px); }
+
+        .progress-bar {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--iraq-red), var(--iraq-green), var(--iraq-black));
+            transition: width 0.6s ease;
+        }
+
+        .card-iraq {
+            background: white;
+            border-radius: 32px;
+            border-top: 12px solid var(--iraq-red);
+            border-bottom: 12px solid var(--iraq-black);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-action {
+            transition: all 0.2s;
+            text-transform: uppercase;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-action:active { transform: scale(0.96); }
+
+        .curiosity-box {
+            background-color: #f0fdf4;
+            border: 2px solid #dcfce7;
+            border-left: 8px solid var(--iraq-green);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .hidden { display: none; }
+        
+        .option-btn {
+            border: 2px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+        .option-btn.selected { 
+            border-color: var(--iraq-green); 
+            background: #f0fdf4; 
+            color: var(--iraq-green); 
+            box-shadow: 0 0 0 4px rgba(0, 122, 61, 0.1); 
+        }
+
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+
+    <div id="game-container" class="w-full max-w-4xl">
+        
+        <!-- Schermata Iniziale -->
+        <div id="intro-screen" class="card-iraq p-12 text-center">
+            <div class="mb-10">
+                <span class="text-8xl block mb-4">🇮🇶</span>
+            </div>
+            <h1 class="text-6xl md:text-8xl font-black text-slate-800 mb-12 uppercase tracking-tighter">IRAQ</h1>
+            
+            <div class="max-w-xl mx-auto mb-12">
+                <p class="text-xl text-slate-500 font-medium italic">
+                    Esplora la culla della civiltà: 20 tappe interattive tra la Mesopotamia antica e l'Iraq moderno.
+                </p>
+            </div>
+
+            <button onclick="startGame()" class="btn-action bg-[#da121a] text-white px-20 py-6 rounded-full text-2xl hover:brightness-110 shadow-xl transition-all hover:px-24">
+                Inizia il Viaggio
+            </button>
+        </div>
+
+        <!-- Schermata Quiz -->
+        <div id="quiz-screen" class="hidden">
+            <div class="mb-6">
+                <div class="flex justify-between items-end mb-4">
+                    <div>
+                        <p id="category-tag" class="text-emerald-700 font-black text-sm tracking-widest uppercase mb-1"></p>
+                        <h2 id="question-number" class="text-4xl font-black text-slate-800"></h2>
+                    </div>
+                    <div class="text-right">
+                        <span id="solved-counter" class="text-sm font-bold text-slate-400 uppercase bg-slate-100 px-3 py-1 rounded-lg">Fase: 0/20</span>
+                    </div>
+                </div>
+                <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+            </div>
+
+            <div id="question-content" class="card-iraq p-8 md:p-10 min-h-[400px]">
+                <!-- Contenuto dinamico -->
+            </div>
+
+            <!-- Box Curiosità (Appare dopo risposta corretta) -->
+            <div id="curiosity-container" class="hidden mt-6 curiosity-box p-8 rounded-2xl">
+                <div class="flex items-start gap-5">
+                    <div class="text-4xl">📜</div>
+                    <div>
+                        <p class="font-black text-emerald-800 uppercase text-xs tracking-widest mb-2">Approfondimento Storico</p>
+                        <p id="curiosity-text" class="text-emerald-900 leading-relaxed text-base md:text-lg italic"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback Errori (solo per risposte sbagliate) -->
+            <div id="feedback" class="mt-4 p-5 rounded-2xl hidden text-center font-black uppercase text-lg shadow-inner bg-red-600 text-white"></div>
+            
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button id="prev-btn" onclick="prevQuestion()" class="btn-action bg-white border-2 border-slate-200 text-slate-500 py-4 rounded-2xl hover:bg-slate-50 disabled:opacity-30">
+                    Indietro
+                </button>
+                
+                <button id="check-btn" onclick="checkAnswer()" class="btn-action bg-[#007a3d] text-white py-4 rounded-2xl shadow-lg hover:brightness-110">
+                    Verifica
+                </button>
+
+                <button id="next-btn" onclick="nextQuestion()" class="btn-action bg-slate-800 text-white py-4 rounded-2xl hover:bg-slate-900">
+                    Avanti
+                </button>
+
+                <button id="finish-btn" onclick="tryFinish()" class="hidden btn-action bg-emerald-600 text-white py-4 rounded-2xl shadow-lg col-span-1 md:col-start-3">
+                    Termina 🏁
+                </button>
+            </div>
+        </div>
+
+        <!-- Schermata Finale -->
+        <div id="end-screen" class="hidden card-iraq p-16 text-center">
+            <div class="text-9xl mb-10">🕌</div>
+            <h2 class="text-6xl font-black text-slate-800 mb-6 uppercase">Missione Conclusa</h2>
+            <p class="text-2xl text-slate-600 mb-12">
+                Hai completato il percorso attraverso la storia, la cultura e la geografia dell'Iraq.
+            </p>
+            <button onclick="location.reload()" class="btn-action bg-[#da121a] text-white px-16 py-6 rounded-full text-xl hover:scale-105 shadow-2xl">Ricomincia</button>
+        </div>
+
+    </div>
+
+    <script>
+        const questions = [
+            { id: 1, type: 'tf', category: 'Geografia Antica', question: "L'Iraq moderno occupa gran parte del territorio dell'antica Mesopotamia, il cui nome significa 'Terra tra i due fiumi'.", answer: true, curiosity: "I fiumi in questione sono il Tigri e l'Eufrate. Questa regione è considerata la 'culla della civiltà' perché qui nacquero l'agricoltura irrigua, le prime città e la scrittura." },
+            { id: 2, type: 'choice', category: 'Capitale', question: "Qual è la capitale dell'Iraq, fondata nell'VIII secolo e diventata un centro mondiale di cultura durante l'Età dell'oro islamica?", options: ['Bassora', 'Baghdad', 'Erbil', 'Mosul'], answer: 'Baghdad', curiosity: "Baghdad fu fondata dal califfo al-Mansur come capitale del Califfato Abbaside. Era chiamata la 'Città della Pace' (Madinat al-Salam) ed era celebre per la sua pianta circolare e la 'Casa della Sapienza', dove venivano tradotti i testi greci e indiani." },
+            { id: 3, type: 'fill', category: 'Scrittura', question: "I Sumeri inventarono la prima forma di scrittura al mondo, chiamata scrittura __________.", options: ['Cuneiforme', 'Geroglifica', 'Alfabetica'], answer: 'Cuneiforme', curiosity: "Il nome deriva dal latino 'cuneus' (cuneo), poiché i segni venivano impressi su tavolette d'argilla fresca usando uno stilo di canna che lasciava impronte a forma di cuneo o chiodo." },
+            { id: 4, type: 'sort', category: 'Civiltà Antiche', question: "Ordina queste civiltà mesopotamiche dalla più antica alla più recente:", options: ['Sumeri', 'Babilonesi', 'Assiri'], answer: ['Sumeri', 'Babilonesi', 'Assiri'], curiosity: "Mentre i Sumeri gettarono le basi, i Babilonesi sono famosi per il Codice di Hammurabi e i Giardini Pensili, e gli Assiri per la loro potenza militare e le vaste biblioteche come quella di Assurbanipal." },
+            { id: 5, type: 'choice', category: 'Archeologia', question: "Come si chiamano le imponenti strutture templari a forma di piramide a gradoni tipiche della Mesopotamia?", options: ['Ziggurat', 'Nuraghe', 'Pagoda', 'Moschea'], answer: 'Ziggurat', curiosity: "La Ziggurat di Ur è una delle meglio conservate. Queste strutture non erano solo templi, ma centri amministrativi e depositi per le derrate alimentari. Erano considerate il punto d'incontro tra il cielo e la terra." },
+            { id: 6, type: 'tf', category: 'Religione', question: "L'Iraq ospita alcune delle città più sacre per l'Islam sciita, tra cui Najaf e Karbala.", answer: true, curiosity: "Najaf ospita il santuario dell'Imam Ali, mentre Karbala è il luogo del martirio dell'Imam Hussein. Ogni anno, milioni di pellegrini compiono il viaggio dell'Arba'een, una delle più grandi processioni umane al mondo." },
+            { id: 7, type: 'drag', category: 'Risorse', question: "Trascina la risorsa che costituisce la colonna portante dell'economia irachena moderna:", options: ['Petrolio', 'Cotone', 'Oro', 'Grano'], answer: 'Petrolio', curiosity: "L'Iraq possiede una delle più grandi riserve di greggio al mondo. Questa risorsa ha portato ricchezza ma ha anche reso il paese vulnerabile alle fluttuazioni dei prezzi globali e alle instabilità politiche." },
+            { id: 8, type: 'fill', category: 'Geografia Moderna', question: "L'Iraq ha un piccolo sbocco sul mare nel Golfo __________.", options: ['Persico', 'Oman', 'Aden'], answer: 'Persico', curiosity: "La costa irachena è molto breve (circa 58 km). Bassora è il porto principale, situato lungo lo Shatt al-Arab, il fiume formato dall'unione del Tigri e dell'Eufrate prima di sfociare nel mare." },
+            { id: 9, type: 'sort', category: 'Storia Recente', question: "Ordina questi eventi dal più antico al più recente:", options: ['Guerra Iran-Iraq', 'Invasione del Kuwait', 'Caduta di Saddam Hussein'], answer: ['Guerra Iran-Iraq', 'Invasione del Kuwait', 'Caduta di Saddam Hussein'], curiosity: "Questi conflitti hanno segnato profondamente il tessuto sociale del paese negli ultimi 40 anni, portando a lunghi periodi di sanzioni e ricostruzioni." },
+            { id: 10, type: 'choice', category: 'Legge', question: "Il famoso 'Codice di Hammurabi' è celebre per la legge del taglione, riassunta dalla frase:", options: ['Occhio per occhio', 'Tutti sono uguali', 'Paga per il danno', 'Vae Victis'], answer: 'Occhio per occhio', curiosity: "Hammurabi regnò a Babilonia nel XVIII secolo a.C. La stele di diorite originale è oggi conservata al Museo del Louvre a Parigi. Fu uno dei primi tentativi della storia di standardizzare le leggi." },
+            { id: 11, type: 'tf', category: 'Cultura', question: "L'Iraq è noto nella letteratura araba per essere l'ambientazione principale di molte fiabe di 'Le mille e una notte'.", answer: true, curiosity: "Storie come quelle di Sinbad il marinaio o i racconti del califfo Harun al-Rashid sono ambientate tra Baghdad e Bassora, riflettendo lo splendore commerciale dell'epoca abbaside." },
+            { id: 12, type: 'drag', category: 'Etnia', question: "Trascina il nome della regione autonoma situata nel nord dell'Iraq abitata principalmente da una minoranza linguistica specifica:", options: ['Kurdistan', 'Anbar', 'Ninive', 'Muthanna'], answer: 'Kurdistan', curiosity: "Il Kurdistan iracheno ha un proprio governo regionale e una propria lingua. È una regione montuosa, molto diversa dalle pianure desertiche o paludose del sud, nota per la sua stabilità relativa." },
+            { id: 13, type: 'sort', category: 'Monumenti', question: "Metti in ordine questi siti archeologici da nord a sud:", options: ['Ninive (Mosul)', 'Babilonia (Hilla)', 'Ur (Nasiriyah)'], answer: ['Ninive (Mosul)', 'Babilonia (Hilla)', 'Ur (Nasiriyah)'], curiosity: "Attraversare l'Iraq da nord a sud significa viaggiare nel tempo: dalla capitale dell'impero assiro alla città-stato di Abramo, passando per il centro del potere di Nabucodonosor." },
+            { id: 14, type: 'fill', category: 'Natura', question: "Le enormi aree umide nel sud dell'Iraq sono chiamate le __________ Mesopotamiche.", options: ['Paludi', 'Lagune', 'Oasi'], answer: 'Paludi', curiosity: "Le Paludi (Ahwar) ospitano i 'Ma'dan' o Arabi delle paludi, che vivono in case fatte interamente di canne. Furono quasi distrutte negli anni '90 per ritorsione politica, ma oggi sono in fase di ripristino e sono Patrimonio UNESCO." },
+            { id: 15, type: 'choice', category: 'Epica', question: "Qual è il titolo del primo poema epico della storia, scritto in Mesopotamia, che narra la ricerca dell'immortalità di un re?", options: ['Epopea di Gilgamesh', 'Odissea', 'Enuma Elish', 'Iliade'], answer: 'Epopea di Gilgamesh', curiosity: "Gilgamesh era il re di Uruk. Il poema contiene una descrizione di un diluvio universale molto simile a quella biblica, scritta secoli prima della Genesi." },
+            { id: 16, type: 'tf', category: 'Architettura Moderna', question: "La famosa architetta Zaha Hadid, vincitrice del Pritzker Prize, era nata a Baghdad.", answer: true, curiosity: "Zaha Hadid è stata una delle figure più influenti dell'architettura contemporanea. Sebbene abbia lavorato principalmente all'estero, il suo stile futurista ha radici nell'amore per le forme geometriche e fluide che si possono ritrovare nell'arte islamica." },
+            { id: 17, type: 'drag', category: 'Simboli', question: "Trascina la frase scritta in verde sulla bandiera irachena attuale:", options: ['Allahu Akbar', 'Juche', 'Vittoria', 'Pace'], answer: 'Allahu Akbar', curiosity: "La scritta 'Allahu Akbar' (Dio è il più grande) è stata aggiunta nel 1991. I colori rosso, bianco, nero e verde sono i colori panarabi, ognuno dei quali rappresenta una diversa dinastia storica araba." },
+            { id: 18, type: 'sort', category: 'Gastronomia', question: "Metti in ordine i componenti del piatto nazionale 'Masgouf' (dal protagonista al contorno):", options: ['Carpaccio di Carpa', 'Spezie (Tamarindo)', 'Pane Naan'], answer: ['Carpaccio di Carpa', 'Spezie (Tamarindo)', 'Pane Naan'], curiosity: "Il Masgouf è pesce di fiume grigliato lentamente accanto a un fuoco di legna. È un rito sociale a Baghdad, consumato soprattutto lungo le rive del Tigri." },
+            { id: 19, type: 'choice', category: 'Invenzioni', question: "Oltre alla scrittura, ai Sumeri è attribuita l'invenzione di quale fondamentale oggetto per il trasporto?", options: ['La Ruota', 'La Bussola', 'La Carta', 'La Polvere da sparo'], answer: 'La Ruota', curiosity: "Le prime ruote non furono usate per i carri, ma come torni per i vasai intorno al 3500 a.C. Solo successivamente furono applicate agli assi per facilitare il movimento dei pesi." },
+            { id: 20, type: 'tf', category: 'Scienza Antica', question: "I babilonesi usavano un sistema numerico basato sul numero 60 (sessagesimale), che usiamo ancora oggi per misurare il tempo.", answer: true, curiosity: "Grazie a questo sistema, oggi abbiamo 60 minuti in un'ora e 360 gradi in un cerchio. Erano anche abili astronomi che sapevano predire le eclissi e monitorare i movimenti di Giove." }
+        ];
+
+        let currentIdx = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let solvedQuestions = new Set();
+
+        function startGame() {
+            document.getElementById('intro-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            const content = document.getElementById('question-content');
+            document.getElementById('question-number').innerText = `TAPPA ${q.id}`;
+            document.getElementById('category-tag').innerText = q.category;
+            document.getElementById('progress-fill').style.width = `${((currentIdx + 1) / questions.length) * 100}%`;
+            document.getElementById('solved-counter').innerText = `Fase: ${solvedQuestions.size}/20`;
+            document.getElementById('prev-btn').disabled = currentIdx === 0;
+            document.getElementById('feedback').classList.add('hidden');
+
+            const nextBtn = document.getElementById('next-btn');
+            const finishBtn = document.getElementById('finish-btn');
+            const checkBtn = document.getElementById('check-btn');
+
+            if (currentIdx === questions.length - 1) {
+                nextBtn.classList.add('hidden');
+                finishBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                finishBtn.classList.add('hidden');
+            }
+
+            if (solvedQuestions.has(currentIdx)) {
+                checkBtn.classList.add('hidden');
+                showCuriosity(q.curiosity);
+            } else {
+                checkBtn.classList.remove('hidden');
+                document.getElementById('curiosity-container').classList.add('hidden');
+            }
+
+            let html = `<h3 class="text-2xl font-bold mb-10 text-slate-700 leading-tight">${q.question}</h3>`;
+
+            if (q.type === 'tf') {
+                const isSelected = userAnswers[currentIdx];
+                html += `<div class="grid grid-cols-2 gap-6">
+                    <button onclick="selectVal(true)" ${solvedQuestions.has(currentIdx) ? 'disabled' : ''} class="option-btn p-8 rounded-3xl font-black text-2xl ${isSelected === true ? 'selected' : ''}">VERO</button>
+                    <button onclick="selectVal(false)" ${solvedQuestions.has(currentIdx) ? 'disabled' : ''} class="option-btn p-8 rounded-3xl font-black text-2xl ${isSelected === false ? 'selected' : ''}">FALSO</button>
+                </div>`;
+            } else if (q.type === 'choice' || q.type === 'fill') {
+                const isSelected = userAnswers[currentIdx];
+                html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+                q.options.forEach(opt => {
+                    html += `<button onclick="selectVal('${opt}')" ${solvedQuestions.has(currentIdx) ? 'disabled' : ''} class="option-btn p-5 rounded-2xl font-bold text-lg ${isSelected === opt ? 'selected' : ''}">${opt}</button>`;
+                });
+                html += `</div>`;
+            } else if (q.type === 'drag') {
+                if (solvedQuestions.has(currentIdx)) {
+                    html += `<div class="drop-zone text-2xl font-black border-4 border-emerald-500 bg-emerald-50 text-emerald-700 rounded-2xl">${q.answer}</div>`;
+                } else {
+                    html += `<div class="flex flex-wrap gap-4 mb-10 justify-center">`;
+                    [...q.options].sort(() => Math.random() - 0.5).forEach(opt => {
+                        html += `<div draggable="true" ondragstart="handleDragStart(event)" class="draggable px-8 py-4 rounded-2xl font-bold text-slate-700 text-lg">${opt}</div>`;
+                    });
+                    html += `</div><div ondrop="handleDrop(event)" ondragover="allowDrop(event)" class="drop-zone text-xl font-black border-slate-300 text-slate-400 uppercase tracking-widest">
+                        ${userAnswers[currentIdx] || 'Trascina qui'}
+                    </div>`;
+                }
+            } else if (q.type === 'sort') {
+                if (solvedQuestions.has(currentIdx)) {
+                    html += `<div class="flex flex-col gap-3">` + q.answer.map((a, i) => `<div class="bg-emerald-50 p-4 border-2 border-emerald-400 rounded-2xl font-bold text-emerald-700 text-lg">${i+1}. ${a}</div>`).join('') + `</div>`;
+                } else {
+                    html += `<div class="bg-slate-50 p-6 rounded-3xl mb-6"><div class="flex flex-wrap gap-3 justify-center">`;
+                    [...q.options].sort(() => Math.random() - 0.5).forEach(opt => {
+                        html += `<div draggable="true" ondragstart="handleDragStart(event)" class="draggable px-5 py-3 rounded-xl font-bold text-slate-800 border-slate-200">${opt}</div>`;
+                    });
+                    html += `</div></div><div id="sort-zone" ondrop="handleSortDrop(event)" ondragover="allowDrop(event)" class="drop-zone flex-col gap-3 min-h-[220px]">
+                        ${(userAnswers[currentIdx] || []).map((val, i) => `<div class="w-full p-3 bg-slate-100 rounded-xl text-center font-bold border border-slate-200">${i+1}. ${val}</div>`).join('') || '<span class="text-slate-300 uppercase tracking-widest">Trascina in ordine cronologico</span>'}
+                    </div>
+                    <button onclick="resetSort()" class="mt-4 text-sm font-bold text-slate-400 hover:text-slate-600 uppercase flex items-center gap-2 mx-auto">↺ Resetta ordine</button>`;
+                }
+            }
+
+            content.innerHTML = html;
+        }
+
+        function selectVal(val) { if (solvedQuestions.has(currentIdx)) return; userAnswers[currentIdx] = val; renderQuestion(); }
+        function handleDragStart(e) { e.dataTransfer.setData("text", e.target.innerText); }
+        function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('active'); }
+        function handleDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('active');
+            userAnswers[currentIdx] = e.dataTransfer.getData("text");
+            renderQuestion();
+        }
+        function handleSortDrop(e) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('active');
+            const val = e.dataTransfer.getData("text");
+            if (!Array.isArray(userAnswers[currentIdx])) userAnswers[currentIdx] = [];
+            if (!userAnswers[currentIdx].includes(val)) {
+                userAnswers[currentIdx].push(val);
+                renderQuestion();
+            }
+        }
+        function resetSort() { userAnswers[currentIdx] = []; renderQuestion(); }
+
+        function checkAnswer() {
+            const q = questions[currentIdx];
+            const ans = userAnswers[currentIdx];
+            if (ans === null || (q.type === 'sort' && (!ans || ans.length < q.answer.length))) return;
+            
+            const isCorrect = q.type === 'sort' ? JSON.stringify(ans) === JSON.stringify(q.answer) : ans === q.answer;
+            const feedback = document.getElementById('feedback');
+            const questionBox = document.getElementById('question-content');
+            
+            if (isCorrect) {
+                solvedQuestions.add(currentIdx);
+                feedback.classList.add('hidden');
+                // Passa direttamente alla visualizzazione dell'approfondimento senza messaggi intermedi
+                renderQuestion();
+            } else {
+                feedback.innerText = "Dato errato. Verifica nuovamente.";
+                feedback.classList.remove('hidden');
+                questionBox.classList.add('shake');
+                setTimeout(() => questionBox.classList.remove('shake'), 400);
+                if(q.type === 'sort') userAnswers[currentIdx] = [];
+            }
+        }
+
+        function showCuriosity(text) {
+            document.getElementById('curiosity-text').innerText = text;
+            document.getElementById('curiosity-container').classList.remove('hidden');
+        }
+
+        function nextQuestion() { if (currentIdx < questions.length - 1) { currentIdx++; renderQuestion(); } }
+        function prevQuestion() { if (currentIdx > 0) { currentIdx--; renderQuestion(); } }
+        
+        function tryFinish() {
+            if (solvedQuestions.size === questions.length) {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('end-screen').classList.remove('hidden');
+            } else {
+                const f = document.getElementById('feedback');
+                f.innerText = `Completa tutte le 20 tappe (${solvedQuestions.size}/20)`;
+                f.className = "mt-4 p-5 rounded-2xl text-center font-black text-white bg-amber-600";
+                f.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
